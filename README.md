@@ -8,20 +8,26 @@ Vehicle telemetry often arrives as compact frames rather than named measurements
 
 A fictional CAN ID carries six bytes encoding RPM, scaled speed and coolant temperature in big-endian order. The workflow separates accepted and malformed frames. Bus diagnostics groups identifiers, decodes configured frames and computes a valid frame ratio.
 
+### Synthetic frame decoding
+
+The diagnostic pass groups IDs, decodes only the configured demonstration identifier and records invalid frames separately.
+
 ```mermaid
 flowchart TD
-    A["Hex payloads and frame IDs"]
-    B["Decode fictional signal layout"]
-    C["Inventory frame IDs and errors"]
-    D["Telemetry diagnostics"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    START["Initialize frame counters"] --> A
+    A["Frame ID and hexadecimal payload"] --> B["Increment identifier count"]
+    B --> C{"Configured synthetic ID?"}
+    C -->|No| X["Record unconfigured frame"]
+    C -->|Yes| D{"Valid hex and six-byte length?"}
+    D -->|No| X
+    D -->|Yes| E["Unpack big-endian RPM, speed and coolant"]
+    E --> F["Scale speed and temperature fields"]
+    F --> G["Append decoded signal record"]
+    X --> H{"More frames?"}
+    G --> H
+    H -->|Yes| A
+    H -->|No| I["Calculate valid ratio and identifier inventory"]
 ```
-
-The two branches use the same input. `bus_diagnostics.py` contributes its own findings to the report assembled by `frame_session.py`, so the results can be inspected side by side.
 
 ## Getting started
 
